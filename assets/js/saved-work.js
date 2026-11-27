@@ -24,6 +24,7 @@
       tool_id: String(payload.tool_id || '').slice(0, 100),
       tool_name: String(payload.tool_name || 'Creator tool').slice(0, 160),
       tool_category: String(payload.tool_category || 'Creator tools').slice(0, 120),
+      input: payload.input && typeof payload.input === 'object' ? payload.input : {},
       content: Array.isArray(payload.content) ? payload.content.map((item) => String(item)) : []
     });
     if (result.error) return { ok: false, message: result.error.message };

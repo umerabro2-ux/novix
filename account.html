@@ -98,14 +98,42 @@
             </div>
             <button id="reset-submit" class="account-submit" type="submit"><span>Update password</span><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
           </form>
+          <p id="reset-status" class="account-status" role="status" aria-live="polite"></p>
           <button id="back-to-signin" class="text-button reset-back" type="button">Back to sign in</button>
         </section>
 
         <section id="saved-panel" class="saved-panel" hidden aria-labelledby="saved-work-heading">
           <div class="saved-panel-head">
-            <div><div class="eyebrow">YOUR LIBRARY</div><h2 id="saved-work-heading">Saved work</h2><p id="signed-in-email"></p></div>
+            <div><div class="eyebrow">YOUR LIBRARY</div><h2 id="saved-work-heading">Saved work</h2></div>
             <button id="sign-out" class="sign-out-button" type="button">Sign out</button>
           </div>
+          <p id="saved-status" class="account-status" role="status" aria-live="polite"></p>
+          <section class="profile-card" aria-labelledby="profile-heading">
+            <div class="profile-summary">
+              <div class="profile-avatar" aria-hidden="true"><i class="bi bi-person"></i></div>
+              <div class="profile-copy">
+                <div class="eyebrow">YOUR PROFILE</div>
+                <h3 id="profile-name-display">NOVIX creator</h3>
+                <p id="signed-in-email"></p>
+              </div>
+              <button id="profile-edit-toggle" class="profile-edit-toggle" type="button" aria-expanded="false">Edit profile</button>
+            </div>
+            <form id="profile-form" class="profile-form" hidden>
+              <div class="form-field">
+                <label for="profile-full-name">Full name</label>
+                <input id="profile-full-name" type="text" maxlength="80" autocomplete="name" required>
+              </div>
+              <div class="form-field">
+                <label for="profile-bio">About you <span>(optional)</span></label>
+                <textarea id="profile-bio" maxlength="160" rows="3" placeholder="A short creator bio"></textarea>
+              </div>
+              <div class="profile-form-actions">
+                <button id="profile-save" class="account-submit profile-save" type="submit"><span>Save profile</span></button>
+                <button id="profile-cancel" class="sign-out-button" type="button">Cancel</button>
+              </div>
+            </form>
+            <p id="profile-status" class="profile-status" role="status" aria-live="polite"></p>
+          </section>
           <a class="open-tools-link" href="tools.html"><i class="bi bi-plus-lg" aria-hidden="true"></i> Create something new</a>
           <div id="saved-work-list" class="saved-work-list"></div>
         </section>

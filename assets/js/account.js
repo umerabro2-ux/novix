@@ -2,6 +2,8 @@
   const auth = window.NOVIX_AUTH;
   const client = auth && auth.client;
   const status = document.querySelector('#account-status');
+  const savedStatus = document.querySelector('#saved-status');
+  const resetStatus = document.querySelector('#reset-status');
   const setupNotice = document.querySelector('#account-setup-notice');
   const authPanel = document.querySelector('#auth-panel');
   const resetPanel = document.querySelector('#reset-panel');
@@ -14,8 +16,14 @@
   let mode = 'signin';
 
   function showStatus(message, kind) {
-    status.textContent = message || '';
-    status.className = 'account-status' + (kind ? ' ' + kind : '');
+    const target = savedPanel && !savedPanel.hidden
+      ? savedStatus
+      : resetPanel && !resetPanel.hidden
+        ? resetStatus
+        : status;
+    if (!target) return;
+    target.textContent = message || '';
+    target.className = 'account-status' + (kind ? ' ' + kind : '');
   }
 
   function setMode(nextMode) {
@@ -56,7 +64,7 @@
     savedList.replaceChildren();
     const { data, error } = await client
       .from('saved_work')
-      .select('id, tool_name, tool_category, content, created_at')
+      .select('id, tool_id, tool_name, tool_category, input, content, created_at')
       .order('created_at', { ascending: false })
       .limit(100);
     if (error) {
@@ -83,6 +91,32 @@
       const date = new Date(record.created_at);
       meta.textContent = record.tool_category + ' · ' + (Number.isNaN(date.getTime()) ? '' : date.toLocaleString());
       title.append(name, meta);
+      const actions = document.createElement('div');
+      actions.className = 'saved-work-actions';
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'saved-copy';
+      copy.textContent = 'Copy';
+      copy.addEventListener('click', async () => {
+        const text = (Array.isArray(record.content) ? record.content : []).join('\n\n──────────\n\n');
+        try {
+          await navigator.clipboard.writeText(text);
+          copy.textContent = 'Copied';
+          window.setTimeout(() => { copy.textContent = 'Copy'; }, 1400);
+        } catch (_) {
+          const field = document.createElement('textarea');
+          field.value = text; field.style.position = 'fixed'; field.style.opacity = '0';
+          document.body.append(field); field.select();
+          const ok = document.execCommand('copy');
+          field.remove();
+          copy.textContent = ok ? 'Copied' : 'Select text';
+          window.setTimeout(() => { copy.textContent = 'Copy'; }, 1400);
+        }
+      });
+      const useAgain = document.createElement('a');
+      useAgain.className = 'saved-use';
+      useAgain.href = 'tools.html?resume=' + encodeURIComponent(record.id);
+      useAgain.textContent = 'Use again';
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'saved-delete';
@@ -97,7 +131,8 @@
         }
         await loadSavedWork();
       });
-      heading.append(title, remove);
+      actions.append(copy, useAgain, remove);
+      heading.append(title, actions);
       card.append(heading);
       (Array.isArray(record.content) ? record.content : []).forEach((item) => {
         const paragraph = document.createElement('p');
@@ -113,7 +148,11 @@
     authPanel.hidden = true;
     resetPanel.hidden = true;
     savedPanel.hidden = false;
+    const metadata = user.user_metadata || {};
     emailLabel.textContent = user.email || 'Signed in';
+    document.querySelector('#profile-name-display').textContent = metadata.full_name || metadata.name || 'NOVIX creator';
+    document.querySelector('#profile-full-name').value = metadata.full_name || metadata.name || '';
+    document.querySelector('#profile-bio').value = metadata.bio || '';
     const pending = window.NOVIX_SAVED_WORK
       ? await window.NOVIX_SAVED_WORK.savePending()
       : { ok: false };
@@ -248,6 +287,57 @@
     history.replaceState(null, '', 'account.html');
     setMode('signin');
     showAuth();
+  });
+
+  const profileForm = document.querySelector('#profile-form');
+  const profileToggle = document.querySelector('#profile-edit-toggle');
+  profileToggle.addEventListener('click', () => {
+    profileForm.hidden = !profileForm.hidden;
+    profileToggle.setAttribute('aria-expanded', String(!profileForm.hidden));
+    profileToggle.textContent = profileForm.hidden ? 'Edit profile' : 'Close editor';
+    document.querySelector('#profile-status').textContent = '';
+  });
+  document.querySelector('#profile-cancel').addEventListener('click', () => {
+    profileForm.hidden = true;
+    profileToggle.setAttribute('aria-expanded', 'false');
+    profileToggle.textContent = 'Edit profile';
+    document.querySelector('#profile-status').textContent = '';
+  });
+  profileForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!client) return;
+    if (!profileForm.reportValidity()) return;
+    const name = document.querySelector('#profile-full-name').value.trim();
+    const bio = document.querySelector('#profile-bio').value.trim();
+    const submit = document.querySelector('#profile-save');
+    const profileStatus = document.querySelector('#profile-status');
+    if (!name) {
+      profileStatus.textContent = 'Enter a name for your profile.';
+      profileStatus.className = 'profile-status error';
+      return;
+    }
+    submit.disabled = true;
+    submit.querySelector('span').textContent = 'Saving…';
+    try {
+      const { data, error } = await client.auth.updateUser({ data: { full_name: name, bio } });
+      if (error) {
+        profileStatus.textContent = error.message;
+        profileStatus.className = 'profile-status error';
+      } else {
+        document.querySelector('#profile-name-display').textContent = data.user.user_metadata.full_name || name;
+        profileStatus.textContent = 'Profile updated.';
+        profileStatus.className = 'profile-status success';
+        profileForm.hidden = true;
+        profileToggle.setAttribute('aria-expanded', 'false');
+        profileToggle.textContent = 'Edit profile';
+      }
+    } catch (error) {
+      profileStatus.textContent = error.message || 'Could not update your profile.';
+      profileStatus.className = 'profile-status error';
+    } finally {
+      submit.disabled = false;
+      submit.querySelector('span').textContent = 'Save profile';
+    }
   });
 
   document.querySelector('#sign-out').addEventListener('click', async () => {

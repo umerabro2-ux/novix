@@ -258,6 +258,12 @@
         tool_id: activeTool.id,
         tool_name: activeTool.name,
         tool_category: activeTool.category,
+        input: {
+          topic: form.elements.topic.value,
+          audience: form.elements.audience.value,
+          platform: form.elements.platform.value,
+          context: form.elements.context.value
+        },
         content: items
       });
       if (outcome.redirected) return;
@@ -293,5 +299,30 @@
   });
   document.addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!workbench.hidden){workbench.hidden=true;results.replaceChildren();}});
   renderTools();
+  const resumeId = new URLSearchParams(window.location.search).get('resume');
+  if (resumeId) {
+    (async () => {
+      const client = window.NOVIX_AUTH && window.NOVIX_AUTH.client;
+      if (!client) { window.alert('Connect your NOVIX account first.'); return; }
+      const { data: authData, error: authError } = await client.auth.getUser();
+      if (authError || !authData.user) { window.location.href = 'account.html'; return; }
+      const { data, error } = await client.from('saved_work').select('tool_id, input').eq('id', resumeId).maybeSingle();
+      if (error || !data) {
+        window.alert('Could not open this saved draft. Make sure the latest saved-work database setup is applied.');
+        return;
+      }
+      const tool = tools.find((item) => item.id === data.tool_id);
+      if (!tool) { window.alert('The original tool could not be found.'); return; }
+      openTool(tool);
+      const input = data.input || {};
+      form.elements.topic.value = input.topic || '';
+      form.elements.audience.value = input.audience || '';
+      form.elements.platform.value = input.platform || 'General';
+      form.elements.context.value = input.context || '';
+      const url = new URL(window.location.href);
+      url.searchParams.delete('resume');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    })();
+  }
   if(tools.length!==100) console.error(`NOVIX tool catalog expected 100 entries, got ${tools.length}.`);
 })();

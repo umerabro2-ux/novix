@@ -4,6 +4,7 @@ create table if not exists public.saved_work (
   tool_id text not null check (char_length(tool_id) <= 100),
   tool_name text not null check (char_length(tool_name) <= 160),
   tool_category text not null check (char_length(tool_category) <= 120),
+  input jsonb not null default '{}'::jsonb,
   content jsonb not null check (jsonb_typeof(content) = 'array'),
   created_at timestamptz not null default now()
 );
@@ -29,3 +30,8 @@ drop policy if exists "Users can delete their own work" on public.saved_work;
 create policy "Users can delete their own work"
   on public.saved_work for delete to authenticated
   using ((select auth.uid()) = user_id);
+
+
+-- Upgrade existing NOVIX installations so saved prompts can reopen in their original tool.
+alter table public.saved_work
+  add column if not exists input jsonb not null default '{}'::jsonb;

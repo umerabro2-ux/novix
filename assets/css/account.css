@@ -353,3 +353,33 @@ body.page-account {
   .account-topbar, .account-main, .account-footer { width: calc(100% - 24px); }
   .account-footer { font-size: .69rem; }
 }
+
+
+.profile-card { margin: 0 0 22px; padding: 17px; border: 1px solid var(--account-line); border-radius: 13px; background: #fafafa; }
+.profile-summary { display: flex; align-items: center; gap: 13px; }
+.profile-avatar { flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; color: #675431; background: #eee8dc; font-size: 1.2rem; }
+.profile-copy { min-width: 0; flex: 1; }
+.profile-copy .eyebrow { font-size: .62rem; }
+.profile-copy h3 { margin: 4px 0 2px; color: var(--account-ink); font-size: .97rem; }
+.profile-copy p { margin: 0; color: var(--account-muted); font-size: .77rem; overflow-wrap: anywhere; }
+.profile-edit-toggle { flex: 0 0 auto; padding: 8px 11px; border: 1px solid var(--account-line); border-radius: 8px; color: #535964; background: #fff; font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+.profile-edit-toggle:hover { border-color: #b9bdc5; color: var(--account-ink); }
+.profile-form { display: grid; gap: 13px; margin-top: 16px; padding-top: 15px; border-top: 1px solid var(--account-line); }
+.profile-form[hidden] { display: none !important; }
+.profile-form textarea { width: 100%; min-height: 82px; resize: vertical; padding: 11px 13px; border: 1px solid #dfe2e7; border-radius: 10px; color: var(--account-ink); background: #fff; font: inherit; font-size: .9rem; }
+.profile-form textarea:focus { outline: 0; border-color: #9b855b; box-shadow: 0 0 0 3px rgba(176,145,91,.13); }
+.profile-form-actions { display: flex; gap: 9px; }
+.profile-save { flex: 1; min-height: 42px; }
+.profile-form-actions .sign-out-button { min-height: 42px; padding: 0 15px; }
+.profile-status { min-height: 18px; margin: 8px 0 0; color: #666c75; font-size: .78rem; }
+.profile-status.error { color: #a43945; }
+.profile-status.success { color: #28724f; }
+.saved-status { margin: 0 0 12px; }
+.saved-work-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
+.saved-use, .saved-copy { border: 0; padding: 0; color: #725a32; background: transparent; font: inherit; font-size: .78rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+.saved-use:hover, .saved-copy:hover { text-decoration: underline; }
+@media (max-width: 420px) {
+  .profile-summary { align-items: flex-start; flex-wrap: wrap; }
+  .profile-edit-toggle { margin-left: 57px; }
+  .saved-work-actions { gap: 7px; }
+}
