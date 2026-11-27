@@ -4,15 +4,16 @@
   const status = document.querySelector('#account-status');
   const setupNotice = document.querySelector('#account-setup-notice');
   const authPanel = document.querySelector('#auth-panel');
+  const resetPanel = document.querySelector('#reset-panel');
   const savedPanel = document.querySelector('#saved-panel');
   const savedList = document.querySelector('#saved-work-list');
   const emailLabel = document.querySelector('#signed-in-email');
   const modeButtons = [...document.querySelectorAll('[data-auth-mode]')];
   const form = document.querySelector('#account-form');
+  const rememberBox = document.querySelector('#remember-me');
   let mode = 'signin';
 
   function showStatus(message, kind) {
-    if (!status) return;
     status.textContent = message || '';
     status.className = 'account-status' + (kind ? ' ' + kind : '');
   }
@@ -21,17 +22,34 @@
     mode = nextMode;
     const signup = mode === 'signup';
     document.querySelector('#account-title').textContent = signup ? 'Create your account' : 'Welcome back';
-    document.querySelector('#account-submit').textContent = signup ? 'Create account' : 'Sign in';
-    document.querySelector('#account-password').autocomplete = signup ? 'new-password' : 'current-password';
-    document.querySelector('#account-password').minLength = signup ? 8 : 1;
-    document.querySelector('#account-confirm-wrap').hidden = !signup;
+    document.querySelector('#account-subtitle').textContent = signup
+      ? 'A few details and your workspace is ready.'
+      : 'Sign in to continue to your saved work.';
+    document.querySelector('#full-name-wrap').hidden = !signup;
+    document.querySelector('#full-name').required = signup;
+    document.querySelector('#confirm-wrap').hidden = !signup;
     document.querySelector('#account-confirm').required = signup;
+    document.querySelector('#account-password').autocomplete = signup ? 'new-password' : 'current-password';
+    document.querySelector('#account-password').minLength = 8;
+    document.querySelector('#login-options').hidden = signup;
+    document.querySelector('#forgot-password').hidden = signup;
+    document.querySelector('#account-submit').querySelector('span').textContent = signup ? 'Create account' : 'Sign in';
     modeButtons.forEach((button) => {
       const selected = button.dataset.authMode === mode;
       button.classList.toggle('selected', selected);
-      button.setAttribute('aria-pressed', String(selected));
+      button.setAttribute('aria-selected', String(selected));
     });
+    const accountForm = document.querySelector('#account-form');
+    accountForm.classList.remove('is-entering');
+    void accountForm.offsetWidth;
+    accountForm.classList.add('is-entering');
     showStatus('');
+  }
+
+  function showAuth() {
+    authPanel.hidden = false;
+    resetPanel.hidden = true;
+    savedPanel.hidden = true;
   }
 
   async function loadSavedWork() {
@@ -42,13 +60,13 @@
       .order('created_at', { ascending: false })
       .limit(100);
     if (error) {
-      showStatus('Could not load saved work: ' + error.message, 'error');
+      showStatus('Could not load saved work. ' + error.message, 'error');
       return;
     }
     if (!data.length) {
       const empty = document.createElement('p');
       empty.className = 'saved-empty';
-      empty.textContent = 'No saved drafts yet. Open a tool and press “Save to account”.';
+      empty.textContent = 'Nothing saved yet. Open a creator tool and choose Save to account.';
       savedList.append(empty);
       return;
     }
@@ -67,14 +85,14 @@
       title.append(name, meta);
       const remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'copy-button';
+      remove.className = 'saved-delete';
       remove.textContent = 'Delete';
       remove.addEventListener('click', async () => {
         remove.disabled = true;
         const result = await client.from('saved_work').delete().eq('id', record.id);
         if (result.error) {
           remove.disabled = false;
-          showStatus('Could not delete this item: ' + result.error.message, 'error');
+          showStatus('Could not delete this draft. ' + result.error.message, 'error');
           return;
         }
         await loadSavedWork();
@@ -93,83 +111,183 @@
 
   async function showSignedIn(user) {
     authPanel.hidden = true;
+    resetPanel.hidden = true;
     savedPanel.hidden = false;
     emailLabel.textContent = user.email || 'Signed in';
     const pending = window.NOVIX_SAVED_WORK
       ? await window.NOVIX_SAVED_WORK.savePending()
-      : { ok: false, empty: true };
+      : { ok: false };
     if (pending.ok) showStatus('Your draft is now saved to your account.', 'success');
     await loadSavedWork();
   }
 
   async function refreshSession() {
-    if (!client) return;
+    if (!client || new URLSearchParams(window.location.search).get('mode') === 'reset') return;
     const { data, error } = await client.auth.getSession();
     if (error) {
-      showStatus(error.message, 'error');
+      showStatus('Could not check your session. ' + error.message, 'error');
       return;
     }
     if (data.session) await showSignedIn(data.session.user);
-    else {
-      authPanel.hidden = false;
-      savedPanel.hidden = true;
-    }
+    else showAuth();
   }
+
+  document.querySelectorAll('[data-toggle-password]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const input = document.getElementById(button.dataset.togglePassword);
+      const visible = input.type === 'password';
+      input.type = visible ? 'text' : 'password';
+      button.textContent = visible ? 'Hide' : 'Show';
+      button.setAttribute('aria-label', (visible ? 'Hide ' : 'Show ') + input.labels[0].textContent);
+    });
+  });
+
+  modeButtons.forEach((button) => button.addEventListener('click', () => setMode(button.dataset.authMode)));
+  rememberBox.addEventListener('change', () => {
+    if (window.NOVIX_SET_REMEMBER) window.NOVIX_SET_REMEMBER(rememberBox.checked);
+  });
+
+  document.querySelector('#forgot-password').addEventListener('click', async () => {
+    if (!client) return;
+    const email = document.querySelector('#account-email');
+    if (!email.value.trim() || !email.checkValidity()) {
+      email.focus();
+      showStatus('Enter a valid email address first.', 'error');
+      return;
+    }
+    const button = document.querySelector('#forgot-password');
+    button.disabled = true;
+    showStatus('Sending your password reset link…');
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email.value.trim(), {
+        redirectTo: window.location.origin + '/account.html?mode=reset'
+      });
+      button.disabled = false;
+      if (error) showStatus(error.message, 'error');
+      else showStatus('If an account exists for that address, a reset link is on its way.', 'success');
+    } catch (error) {
+      button.disabled = false;
+      showStatus(error.message || 'Could not send the reset email. Try again.', 'error');
+    }
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!client) return showStatus('Account setup is not connected yet.', 'error');
+    if (!form.reportValidity()) return;
+    const email = document.querySelector('#account-email').value.trim();
+    const password = document.querySelector('#account-password').value;
+    const submit = document.querySelector('#account-submit');
+    if (mode === 'signup') {
+      const fullName = document.querySelector('#full-name').value.trim();
+      const confirm = document.querySelector('#account-confirm').value;
+      if (password.length < 8) return showStatus('Choose a password with at least 8 characters.', 'error');
+      if (password !== confirm) return showStatus('Your passwords do not match.', 'error');
+      if (!fullName) return showStatus('Enter your full name to create the account.', 'error');
+    }
+    if (window.NOVIX_SET_REMEMBER) window.NOVIX_SET_REMEMBER(rememberBox.checked);
+    submit.disabled = true;
+    submit.querySelector('span').textContent = mode === 'signup' ? 'Creating account…' : 'Signing in…';
+    showStatus('');
+    try {
+      const result = mode === 'signup'
+        ? await client.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: document.querySelector('#full-name').value.trim() },
+            emailRedirectTo: window.location.origin + '/account.html'
+          }
+        })
+        : await client.auth.signInWithPassword({ email, password });
+      if (result.error) {
+        showStatus(result.error.message, 'error');
+      } else if (mode === 'signup' && !result.data.session) {
+        showStatus('Account created. Check your email to confirm it, then sign in here.', 'success');
+      } else {
+        showStatus(mode === 'signup' ? 'Your account is ready.' : 'You are signed in.', 'success');
+        await showSignedIn(result.data.user);
+      }
+    } catch (error) {
+      showStatus(error.message || 'Something went wrong. Please try again.', 'error');
+    } finally {
+      submit.disabled = false;
+      submit.querySelector('span').textContent = mode === 'signup' ? 'Create account' : 'Sign in';
+    }
+  });
+
+  document.querySelector('#reset-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!client) return showStatus('Account setup is not connected yet.', 'error');
+    const password = document.querySelector('#new-password').value;
+    const confirm = document.querySelector('#new-password-confirm').value;
+    if (password.length < 8) return showStatus('Choose a password with at least 8 characters.', 'error');
+    if (password !== confirm) return showStatus('Your passwords do not match.', 'error');
+    const submit = document.querySelector('#reset-submit');
+    submit.disabled = true;
+    showStatus('Updating your password…');
+    try {
+      const { error } = await client.auth.updateUser({ password });
+      if (error) {
+        showStatus(error.message, 'error');
+      } else {
+        showStatus('Password updated. Sign in with your new password.', 'success');
+        await client.auth.signOut();
+        history.replaceState(null, '', 'account.html');
+        setMode('signin');
+        showAuth();
+      }
+    } catch (error) {
+      showStatus(error.message || 'Could not update the password.', 'error');
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  document.querySelector('#back-to-signin').addEventListener('click', () => {
+    history.replaceState(null, '', 'account.html');
+    setMode('signin');
+    showAuth();
+  });
+
+  document.querySelector('#sign-out').addEventListener('click', async () => {
+    if (!client) return;
+    const { error } = await client.auth.signOut();
+    if (error) showStatus(error.message, 'error');
+    else {
+      showAuth();
+      setMode('signin');
+      showStatus('You are signed out.', 'success');
+    }
+  });
 
   if (!client) {
     setupNotice.hidden = false;
-    authPanel.querySelectorAll('input, button').forEach((element) => { element.disabled = true; });
+    document.querySelector('#account-submit').disabled = true;
+    document.querySelector('#forgot-password').disabled = true;
     showStatus('Connect Supabase to enable accounts and cloud saving.', 'error');
     setMode('signin');
     return;
   }
 
-  modeButtons.forEach((button) => button.addEventListener('click', () => setMode(button.dataset.authMode)));
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const email = document.querySelector('#account-email').value.trim();
-    const password = document.querySelector('#account-password').value;
-    const confirm = document.querySelector('#account-confirm').value;
-    if (mode === 'signup' && password !== confirm) {
-      showStatus('Passwords do not match.', 'error');
-      return;
-    }
-    const submit = document.querySelector('#account-submit');
-    submit.disabled = true;
-    showStatus(mode === 'signup' ? 'Creating your account…' : 'Signing in…');
-    const result = mode === 'signup'
-      ? await client.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: window.location.origin + '/account.html' }
-      })
-      : await client.auth.signInWithPassword({ email, password });
-    submit.disabled = false;
-    if (result.error) {
-      showStatus(result.error.message, 'error');
-      return;
-    }
-    if (mode === 'signup' && !result.data.session) {
-      showStatus('Check your email for the confirmation link, then sign in here.', 'success');
-      return;
-    }
-    showStatus('Signed in successfully.', 'success');
-    await showSignedIn(result.data.user);
-  });
-
-  document.querySelector('#sign-out').addEventListener('click', async () => {
-    const { error } = await client.auth.signOut();
-    if (error) showStatus(error.message, 'error');
-    else {
-      authPanel.hidden = false;
+  client.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      authPanel.hidden = true;
       savedPanel.hidden = true;
-      showStatus('You are signed out.', 'success');
+      resetPanel.hidden = false;
+      showStatus('Choose a new password for your account.', 'info');
+      return;
     }
-  });
-
-  client.auth.onAuthStateChange(() => {
     window.setTimeout(refreshSession, 0);
   });
-  setMode('signin');
-  refreshSession();
+
+  if (new URLSearchParams(window.location.search).get('mode') === 'reset') {
+    authPanel.hidden = true;
+    savedPanel.hidden = true;
+    resetPanel.hidden = false;
+    showStatus('Enter and confirm your new password.', 'info');
+  } else {
+    setMode('signin');
+    refreshSession();
+  }
 })();
