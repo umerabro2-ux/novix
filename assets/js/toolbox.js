@@ -249,7 +249,27 @@
     const title = document.createElement('h3'); title.textContent = 'Your fresh drafts';
     const all = document.createElement('button'); all.type='button'; all.className='copy-button'; all.innerHTML='<i class="bi bi-copy" aria-hidden="true"></i> Copy all';
     all.addEventListener('click', async () => copy(items.join('\n\n──────────\n\n'),all));
-    head.append(title,all); results.append(head);
+    const save = document.createElement('button');
+    save.type = 'button'; save.className = 'copy-button'; save.innerHTML = '<i class="bi bi-bookmark-plus" aria-hidden="true"></i> Save to account';
+    save.addEventListener('click', async () => {
+      if (!window.NOVIX_SAVED_WORK) { save.textContent = 'Account setup required'; return; }
+      save.disabled = true; save.textContent = 'Saving…';
+      const outcome = await window.NOVIX_SAVED_WORK.save({
+        tool_id: activeTool.id,
+        tool_name: activeTool.name,
+        tool_category: activeTool.category,
+        content: items
+      });
+      if (outcome.redirected) return;
+      save.disabled = false;
+      if (outcome.ok) {
+        save.innerHTML = '<i class="bi bi-check2" aria-hidden="true"></i> Saved';
+      } else {
+        save.textContent = 'Could not save';
+        save.title = outcome.message || 'Please try again.';
+      }
+    });
+    head.append(title,all,save); results.append(head);
     items.forEach((content,index)=>{
       const card=document.createElement('article');card.className='tool-result-card';
       const label=document.createElement('span');label.className='result-label';label.textContent=`DRAFT ${String(index+1).padStart(2,'0')}`;

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in or create an account | NOVIX</title>
+  <meta name="description" content="Sign in to NOVIX to save and revisit your creator-tool drafts.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/account.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body class="page-account">
+  <header class="site-header">
+    <nav class="nav wrap" aria-label="Main navigation">
+      <a class="brand" href="index.html" aria-label="NOVIX home"><span class="brand-mark">N</span><span>NOVIX<span class="brand-dot">.</span></span></a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open navigation"><i class="bi bi-list"></i></button>
+      <div class="nav-links" id="nav-links">
+        <a href="index.html">Home</a><a href="tools.html">All tools</a><a href="about.html">About</a><a href="contact.html">Contact</a>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section class="account-section wrap">
+      <div class="account-layout">
+        <section class="account-card" aria-labelledby="account-title">
+          <div class="eyebrow">YOUR CREATOR WORKSPACE</div>
+          <h1 id="account-title">Welcome back</h1>
+          <p>Sign in or create an account to save your drafts and find them here later.</p>
+          <div class="auth-switch" role="group" aria-label="Account action">
+            <button type="button" data-auth-mode="signin" class="selected" aria-pressed="true">Sign in</button>
+            <button type="button" data-auth-mode="signup" aria-pressed="false">Create account</button>
+          </div>
+          <form id="account-form" class="account-form">
+            <label>Email address<input id="account-email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Password<input id="account-password" type="password" autocomplete="current-password" minlength="8" required></label>
+            <label id="account-confirm-wrap" hidden>Confirm password<input id="account-confirm" type="password" autocomplete="new-password"></label>
+            <button id="account-submit" class="button button-primary" type="submit">Sign in</button>
+          </form>
+          <p id="account-status" class="account-status" role="status" aria-live="polite"></p>
+          <div id="account-setup-notice" class="account-setup" hidden>
+            Accounts need a Supabase project connection before they can be used.
+            Follow <a href="SUPABASE_SETUP.md">the setup guide</a>, then reload this page.
+          </div>
+        </section>
+        <section id="saved-panel" class="saved-work-panel" hidden aria-labelledby="saved-work-heading">
+          <div class="saved-panel-head">
+            <div><div class="eyebrow">YOUR LIBRARY</div><h2 id="saved-work-heading">Saved work</h2><p id="signed-in-email"></p></div>
+            <button id="sign-out" class="copy-button" type="button">Sign out</button>
+          </div>
+          <div id="saved-work-list" class="saved-work-list"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="wrap"><div class="footer-bottom"><a class="brand" href="index.html"><span class="brand-mark">N</span><span>NOVIX<span class="brand-dot">.</span></span></a><span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="disclaimer.html">Disclaimer</a></span><span>Made by Umer Shahid</span></div></div></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="assets/js/supabase-config.js" defer></script>
+  <script src="assets/js/supabase-client.js" defer></script>
+  <script src="assets/js/saved-work.js" defer></script>
+  <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/account.js" defer></script>
+</body>
+</html>

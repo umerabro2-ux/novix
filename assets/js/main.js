@@ -1,4 +1,13 @@
 (() => {
+  const navLinks = document.querySelector('.nav-links');
+  if (navLinks && !document.body.classList.contains('page-account') && !navLinks.querySelector('[data-account-link]')) {
+    const accountLink = document.createElement('a');
+    accountLink.href = 'account.html';
+    accountLink.dataset.accountLink = '';
+    accountLink.textContent = 'Sign in';
+    const callToAction = navLinks.querySelector('.nav-cta');
+    navLinks.insertBefore(accountLink, callToAction || null);
+  }
   if (document.querySelector('#tool-directory')) {
     const styles = document.createElement('link');
     styles.rel = 'stylesheet'; styles.href = 'assets/css/toolbox.css'; document.head.append(styles);
